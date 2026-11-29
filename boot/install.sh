@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # mycomfy 初回セットアップ（user-data から呼ばれる）。
-# やること：パッケージ導入 → Tailscale 参加 → マウント → ComfyUI 導入 →
-# ワークフロー構築（S3 上のスクリプト一式）→ systemd ユニット配置 → 起動と自己チェック。
+# やること：パッケージ導入 → Tailscale 参加（終了時ログアウトの登録を含む）→
+# マウント → ComfyUI 導入 → resetup コマンド配置 →
+# ワークフロー構築（S3 上のスクリプト一式）→ systemd ユニット配置 →
+# 起動と自己チェック。
 set -euo pipefail
 
 BOOT_DIR="/opt/mycomfy/boot"
@@ -33,6 +35,11 @@ apt-get install -y git curl unzip nfs-common jq ffmpeg
 INSTALL_STAGE="Tailscale の導入"
 bash "$BOOT_DIR/scripts/join-tailscale.sh" "$AWS_REGION" "$TAILSCALE_AUTH_KEY_PARAMETER"
 
+# --- Tailscale 終了時ログアウト（参加と対のライフサイクルなので boot の担当。
+# 後の工程が失敗してもノードを残さないよう、参加の直後に登録する） ---
+INSTALL_STAGE="Tailscale 終了時ログアウトの登録"
+bash "$BOOT_DIR/scripts/install-tailscale-logout.sh"
+
 INSTALL_STAGE="S3 Files クライアントの導入"
 bash "$BOOT_DIR/scripts/install-s3files-client.sh"
 
@@ -56,8 +63,18 @@ fi
 
 # --- ワークフロー構築（カスタムノード導入・モデル準備・ワークフロー配置は
 # S3 上のスクリプト一式が担う。リポジトリ側は受け口だけを持つ） ---
+# --- 手動更新用の短いコマンド ---
+# 実体は update-workflow-setup.sh（最新の zip を取得・展開して setup.sh を
+# 実行する。初回セットアップで使ったものと同じ）。起動済みのインスタンスへ
+# セッションマネージャから入って更新を反映するとき、長いパスを打たずに
+# 済むよう、PATH の通った場所へ短い名前のシンボリックリンクを置く。
+# 使い方は `sudo resetup`。ワークフロー構築が失敗したときの復旧にも
+# 使うため、構築より前に置く。
+chmod +x "$BOOT_DIR/scripts/update-workflow-setup.sh"
+ln -sf "$BOOT_DIR/scripts/update-workflow-setup.sh" /usr/local/bin/resetup
+
 INSTALL_STAGE="ワークフロー構築"
-bash "$BOOT_DIR/scripts/run-workflow-setup.sh"
+bash "$BOOT_DIR/scripts/update-workflow-setup.sh"
 
 # --- systemd ユニット配置 ---
 INSTALL_STAGE="systemd サービスの登録"
