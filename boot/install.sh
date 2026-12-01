@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # mycomfy 初回セットアップ（user-data から呼ばれる）。
 # やること：パッケージ導入 → Tailscale 参加（終了時ログアウトの登録を含む）→
-# マウント → ComfyUI 導入 → resetup コマンド配置 →
+# マウント（直後からモデル同期を並行で先行開始）→ ComfyUI 導入 →
+# モデル同期の配置 → resetup コマンド配置 →
 # ワークフロー構築（S3 上のスクリプト一式）→ systemd ユニット配置 →
 # 起動と自己チェック。
 set -euo pipefail
@@ -20,6 +21,12 @@ exec >> "$LOG" 2>&1
 rm -f /var/log/mycomfy/install-failure /var/log/mycomfy/install-failure-hint /run/mycomfy-boot-status
 
 echo "=== mycomfy install start: $(date -Is) ==="
+
+# 起動通知の所要時間（分）の起点。通常は user-data が先に記録している
+# ので、記録が無い場合（install.sh を手動で流した場合など）だけ書く。
+if [ ! -s /run/mycomfy-boot-started-at ]; then
+  date +%s > /run/mycomfy-boot-started-at
+fi
 
 # shellcheck disable=SC1091
 . /etc/mycomfy/env
@@ -46,6 +53,13 @@ bash "$BOOT_DIR/scripts/install-s3files-client.sh"
 # --- マウント ---
 INSTALL_STAGE="インスタンスストアのマウント"
 bash "$BOOT_DIR/scripts/mount-instance-store.sh"
+
+# --- モデル同期の先行開始（マウント直後から、以降の工程と並行に流す。
+# 同期先は一時置き場で、ツリーへの配置は ComfyUI 導入後に行う。
+# 失敗してもブートは止めない） ---
+INSTALL_STAGE="モデル同期の先行開始"
+bash "$BOOT_DIR/scripts/start-model-sync.sh"
+
 INSTALL_STAGE="S3 Files のマウント"
 bash "$BOOT_DIR/scripts/mount-s3files.sh"
 
@@ -60,6 +74,11 @@ if [ -f /run/mycomfy-bundle-from-scratch ]; then
   INSTALL_STAGE="ComfyUI バンドルの保存"
   bash "$BOOT_DIR/scripts/capture-comfyui-bundle.sh"
 fi
+
+# --- モデル同期の待ち合わせと配置（先行開始した同期の完了を待ち、
+# 一時置き場から ComfyUI の models/ へ移す） ---
+INSTALL_STAGE="モデル同期の配置"
+bash "$BOOT_DIR/scripts/finish-model-sync.sh"
 
 # --- ワークフロー構築（カスタムノード導入・モデル準備・ワークフロー配置は
 # S3 上のスクリプト一式が担う。リポジトリ側は受け口だけを持つ） ---
