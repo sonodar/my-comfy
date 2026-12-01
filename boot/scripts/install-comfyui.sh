@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# ComfyUI の導入。バンドル（ComfyUI 本体＋venv を固めた tar）が S3 Files
-# 上にあれば直接展開し、なければ版を固定して clone＋venv 構築から行う。
+# ComfyUI の導入。バンドル（ComfyUI 本体＋venv を固めた tar）が S3
+# にあればダウンロードして展開し、なければ版を固定して clone＋venv 構築から行う。
 # どちらの場合も最後に requirements への pip install を必ず実行し、差分だけを
 # 補完する（満たされているものは pip が飛ばす）。
 # 1から構築した場合は印を残し、install.sh がこの直後（ワークフロー構築の
-# 前）にバンドルとして S3 Files へ保存する。カスタムノードはバンドルに
+# 前）にバンドルとして S3 へ保存する。カスタムノードはバンドルに
 # 含めず、起動のたびに S3 側のスクリプトが入れる。
 #
 # 置き場はインスタンスストア（ルート EBS には置かない。CUDA 版 PyTorch
@@ -31,11 +31,26 @@ if [ ! -x "$BASE_PY" ]; then
 fi
 mkdir -p "$WORK_TMP"
 
-BUNDLE_PATH="${S3FILES_MOUNT:-/mnt/s3files}/$COMFYUI_BUNDLE_KEY"
+# 転送設定はモデル同期と同値（同時リクエスト32・分割64MB）。このスクリプトの
+# 実行中だけ効く設定ファイルを作って AWS_CONFIG_FILE で渡す（恒常的な
+# 設定は変更しない）。
+AWS_CONFIG_DIR="$(mktemp -d)"
+trap 'rm -rf "$AWS_CONFIG_DIR"' EXIT
+cat > "$AWS_CONFIG_DIR/config" <<'EOF'
+[default]
+s3 =
+    max_concurrent_requests = 32
+    multipart_chunksize = 64MB
+EOF
+export AWS_CONFIG_FILE="$AWS_CONFIG_DIR/config"
+
+BUNDLE_FILE="$STORE_PATH/$(basename "$COMFYUI_BUNDLE_KEY")"
 if [ ! -d "$COMFYUI_DIR" ]; then
-  if [ -f "$BUNDLE_PATH" ]; then
-    echo "ComfyUI bundle: $BUNDLE_PATH を展開する"
-    tar --no-same-owner -xzf "$BUNDLE_PATH" -C "$STORE_PATH"
+  if aws s3api head-object --bucket "$BUCKET_NAME" --key "$COMFYUI_BUNDLE_KEY" >/dev/null 2>&1; then
+    echo "ComfyUI bundle: s3://$BUCKET_NAME/$COMFYUI_BUNDLE_KEY をダウンロードして展開する"
+    aws s3 cp "s3://$BUCKET_NAME/$COMFYUI_BUNDLE_KEY" "$BUNDLE_FILE"
+    tar --no-same-owner -xzf "$BUNDLE_FILE" -C "$STORE_PATH"
+    rm -f "$BUNDLE_FILE"
   else
     echo "ComfyUI bundle が無いため1から構築する (version: $COMFYUI_VERSION)"
     git clone --depth 1 --branch "$COMFYUI_VERSION" \
