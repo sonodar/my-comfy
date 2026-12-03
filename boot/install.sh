@@ -31,6 +31,11 @@ fi
 # shellcheck disable=SC1091
 . /etc/mycomfy/env
 
+# --- ホスト名（既定の EC2 名は起動ごとに変わるので、最初に固定する。
+# 以降のログ・通知・プロンプトはこの名前でそろう） ---
+INSTALL_STAGE="ホスト名の設定"
+bash "$BOOT_DIR/scripts/set-hostname.sh"
+
 # --- パッケージ ---
 INSTALL_STAGE="Ubuntu パッケージの導入"
 export DEBIAN_FRONTEND=noninteractive
@@ -46,6 +51,11 @@ bash "$BOOT_DIR/scripts/join-tailscale.sh" "$AWS_REGION" "$TAILSCALE_AUTH_KEY_PA
 # 後の工程が失敗してもノードを残さないよう、参加の直後に登録する） ---
 INSTALL_STAGE="Tailscale 終了時ログアウトの登録"
 bash "$BOOT_DIR/scripts/install-tailscale-logout.sh"
+
+# --- SSH 公開鍵（Muse が tailnet 経由で SSH 接続するための鍵。
+# アクセス経路の一部なので、Tailscale まわりの直後に置く） ---
+INSTALL_STAGE="SSH 公開鍵の配置"
+bash "$BOOT_DIR/scripts/install-ssh-key.sh"
 
 INSTALL_STAGE="S3 Files クライアントの導入"
 bash "$BOOT_DIR/scripts/install-s3files-client.sh"
