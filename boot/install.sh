@@ -31,6 +31,11 @@ fi
 # shellcheck disable=SC1091
 . /etc/mycomfy/env
 
+# --- ホスト名（既定の EC2 名は起動ごとに変わるので、最初に固定する。
+# 以降のログ・通知・プロンプトはこの名前でそろう） ---
+INSTALL_STAGE="ホスト名の設定"
+bash "$BOOT_DIR/scripts/set-hostname.sh"
+
 # --- パッケージ ---
 INSTALL_STAGE="Ubuntu パッケージの導入"
 export DEBIAN_FRONTEND=noninteractive
