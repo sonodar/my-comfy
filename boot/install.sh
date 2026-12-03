@@ -47,6 +47,11 @@ bash "$BOOT_DIR/scripts/join-tailscale.sh" "$AWS_REGION" "$TAILSCALE_AUTH_KEY_PA
 INSTALL_STAGE="Tailscale 終了時ログアウトの登録"
 bash "$BOOT_DIR/scripts/install-tailscale-logout.sh"
 
+# --- SSH 公開鍵（Muse が tailnet 経由で SSH 接続するための鍵。
+# アクセス経路の一部なので、Tailscale まわりの直後に置く） ---
+INSTALL_STAGE="SSH 公開鍵の配置"
+bash "$BOOT_DIR/scripts/install-ssh-key.sh"
+
 INSTALL_STAGE="S3 Files クライアントの導入"
 bash "$BOOT_DIR/scripts/install-s3files-client.sh"
 
