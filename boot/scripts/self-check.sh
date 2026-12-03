@@ -146,10 +146,19 @@ if [ -n "${NOTIFY_TOPIC_ARN:-}" ]; then
       LEVEL=warn
     fi
   fi
-  NOTIFIED_AT="$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S %Z')"
   MESSAGE="$MESSAGE
-ホスト: $(hostname)
-時刻: $NOTIFIED_AT"
+ホスト: $(hostname)"
+  # 時刻は通知の到着時刻で分かるので出さない。代わりに、起動開始
+  # （user-data が /run に残した開始時刻）からの所要時間（分）を出す。
+  # 開始時刻が無い場合（self-check の手動実行など）は行ごと省略する。
+  if [ -r /run/mycomfy-boot-started-at ]; then
+    STARTED_AT="$(cat /run/mycomfy-boot-started-at 2>/dev/null || true)"
+    case "$STARTED_AT" in
+      ''|*[!0-9]*) ;;
+      *) MESSAGE="$MESSAGE
+所要時間: 約$(( ( $(date +%s) - STARTED_AT + 30 ) / 60 ))分" ;;
+    esac
+  fi
   for detail in ${NOTIFY_DETAILS[@]+"${NOTIFY_DETAILS[@]}"}; do
     MESSAGE="$MESSAGE
 $detail"

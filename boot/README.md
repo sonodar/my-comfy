@@ -7,6 +7,7 @@
 - `systemd/`：ComfyUI のプロセスを管理する。
 - `scripts/`：初回セットアップから必要に応じて呼び出す。ワークフロー構築の受け口（`update-workflow-setup.sh`、専用バケットからスクリプト一式を取得して実行する）を含む。
 - 手動更新用コマンド `resetup`：実体は `update-workflow-setup.sh` で、`install.sh` が `/usr/local/bin/resetup` へそのシンボリックリンクを張る。起動済みのインスタンスへセッションマネージャから入って最新のワークフロー構築一式を反映するときに `sudo resetup` と叩く。setup.sh 一式は冪等で、配置済みのモデルや導入済みのカスタムノードは再実行しても触れない（モデルはローカルにあれば S3 の確認すらしない）。
+- モデル同期の先行開始：`install.sh` はインスタンスストアのマウント直後に `scripts/start-model-sync.sh` でワークフロー構築一式の `prepare-models.sh` をバックグラウンド起動し、以降の工程と並行にモデルを同期する。同期先はツリーではなく一時置き場で、ComfyUI 導入後に `scripts/finish-model-sync.sh` が完了を待ってツリーの `models/` へ配置する。先行開始や先行同期の失敗でブートは止まらず、通常工程の `prepare-models.sh` が残りを同期する。
 
 ComfyUI はバンドル（本体＋venv を固めた tar）で持ち運ぶ。バンドルは S3 に置き、あれば aws s3 cp で取得して展開し、なければ版を固定して1から構築してバンドルとして書き出す。実体の置き場はインスタンスストアで、どちらの場合も起動のたびに requirements への pip install を実行して差分だけを補完する。カスタムノードはバンドルに含めず、起動のたびに S3 側のスクリプトが入れる。
 
