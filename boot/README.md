@@ -21,8 +21,8 @@ ComfyUI はバンドル（本体＋venv を固めた tar）で持ち運ぶ。バ
 
 ## SSH 公開鍵の配置
 
-- `scripts/install-ssh-key.sh` が、Muse の VM の公開鍵を ubuntu の `authorized_keys` へ置く（Tailscale 参加の直後）。Muse が tailnet 経由で SSH 接続し、起動失敗時の調査や、起動中インスタンスへのワークフロー構築一式の直接反映（scp で zip を送って setup.sh を実行）を行うため。
-- 公開鍵は秘密情報ではないので、スクリプトにそのまま持つ。
+- `scripts/install-ssh-key.sh` が、公開鍵の一覧を ubuntu の `authorized_keys` へ置く（Tailscale 参加の直後）。Muse が tailnet 経由で SSH 接続し、起動失敗時の調査や、起動中インスタンスへのワークフロー構築一式の直接反映（scp で zip を送って setup.sh を実行）を行うため。
+- 公開鍵は秘密情報ではないので、スクリプトにそのまま持つ。鍵を増やすときはスクリプト内の `PUBLIC_KEYS` に1行足す。
 
 ## 終了時の Tailscale ノード削除
 
