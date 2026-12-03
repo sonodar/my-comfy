@@ -12,6 +12,7 @@ SSH_USER="ubuntu"
 # 置く公開鍵（1要素が1つの鍵）。
 PUBLIC_KEYS=(
   "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHw8Lc49jLzkh/jzMIQ8+bKEiqHw6Qyf2dwReNEmGx8/ hatch"
+  "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBG96wxKPIpV4V1jYWfHwnrLy5IzcXog/X2/DFeCWF1HF8PkOUFPegb3ZfSNmCJsvSFwIGadSTXXsSASDmAJBhh4= #SSH ID - @sonodar"
 )
 
 # DLAMI (Ubuntu) のログインユーザーのホームは /home/ubuntu で固定。
