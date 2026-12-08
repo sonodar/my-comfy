@@ -34,6 +34,7 @@ if [ ! -f "$SYNC_DIR/pid" ]; then
 fi
 pid="$(cat "$SYNC_DIR/pid")"
 
+echo "model sync (early): 先行同期の完了を待っています（上限 ${WAIT_LIMIT} 秒）。進捗は $LOG を参照"
 elapsed=0
 while [ ! -f "$SYNC_DIR/status" ]; do
   if ! kill -0 "$pid" 2>/dev/null; then
