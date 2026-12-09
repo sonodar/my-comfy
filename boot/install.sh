@@ -36,6 +36,12 @@ fi
 INSTALL_STAGE="ホスト名の設定"
 bash "$BOOT_DIR/scripts/set-hostname.sh"
 
+# --- インスタンス情報の記録（当たり／ハズレの切り分け用に、個体を識別する
+# 値をブートログへ残す。モデル同期の先行開始より前に置き、ハズレの個体でも
+# 記録が残るようにする。記録だけなので、失敗してもブートは止めない） ---
+INSTALL_STAGE="インスタンス情報の記録"
+bash "$BOOT_DIR/scripts/record-instance-info.sh" || true
+
 # --- パッケージ ---
 INSTALL_STAGE="Ubuntu パッケージの導入"
 export DEBIAN_FRONTEND=noninteractive
