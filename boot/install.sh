@@ -31,6 +31,22 @@ fi
 # shellcheck disable=SC1091
 . /etc/mycomfy/env
 
+# --- ホスト名（既定の EC2 名は起動ごとに変わるので、最初に固定する。
+# 以降のログ・通知・プロンプトはこの名前でそろう） ---
+INSTALL_STAGE="ホスト名の設定"
+bash "$BOOT_DIR/scripts/set-hostname.sh"
+
+# --- インスタンス情報の記録（当たり／ハズレの切り分け用に、個体を識別する
+# 値をブートログへ残す。モデル同期の先行開始より前に置き、ハズレの個体でも
+# 記録が残るようにする。記録だけなので、失敗してもブートは止めない） ---
+INSTALL_STAGE="インスタンス情報の記録"
+bash "$BOOT_DIR/scripts/record-instance-info.sh" || true
+
+# --- インスタンスの簡易ベンチマーク（同上。メモリ確保と CPU の実測値を
+# ブートログへ残す。合否判定や通知はせず、失敗してもブートは止めない） ---
+INSTALL_STAGE="インスタンスの簡易ベンチマーク"
+bash "$BOOT_DIR/scripts/benchmark-instance.sh" || true
+
 # --- パッケージ ---
 INSTALL_STAGE="Ubuntu パッケージの導入"
 export DEBIAN_FRONTEND=noninteractive
@@ -46,6 +62,11 @@ bash "$BOOT_DIR/scripts/join-tailscale.sh" "$AWS_REGION" "$TAILSCALE_AUTH_KEY_PA
 # 後の工程が失敗してもノードを残さないよう、参加の直後に登録する） ---
 INSTALL_STAGE="Tailscale 終了時ログアウトの登録"
 bash "$BOOT_DIR/scripts/install-tailscale-logout.sh"
+
+# --- SSH 公開鍵（Muse が tailnet 経由で SSH 接続するための鍵。
+# アクセス経路の一部なので、Tailscale まわりの直後に置く） ---
+INSTALL_STAGE="SSH 公開鍵の配置"
+bash "$BOOT_DIR/scripts/install-ssh-key.sh"
 
 INSTALL_STAGE="S3 Files クライアントの導入"
 bash "$BOOT_DIR/scripts/install-s3files-client.sh"
