@@ -1,0 +1,6 @@
+[Unit]
+Description=Notify model early-sync failure
+
+[Service]
+Type=oneshot
+ExecStart=/opt/mycomfy/boot/scripts/notify-model-sync-failure.sh
