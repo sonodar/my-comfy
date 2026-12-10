@@ -28,13 +28,13 @@ variable "subnet_ids" {
 variable "instance_type" {
   description = "GPU インスタンスタイプ。決め打ちしない。選定条件は README 参照"
   type        = string
-  default     = "g6e.xlarge"
+  default     = "g6e.2xlarge"
 }
 
 variable "spot_fleet_instance_types" {
   description = "Spot Fleet のインスタンスタイプ候補"
   type        = set(string)
-  default     = ["g6e.xlarge", "g6e.2xlarge"]
+  default     = ["g6e.2xlarge"]
   nullable    = false
 
   validation {
