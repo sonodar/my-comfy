@@ -65,7 +65,7 @@ moved=0
 skipped=0
 TSV="$SYNC_DIR/pkg/models.tsv"
 if [ -f "$TSV" ]; then
-  while IFS=$'\t' read -r file dest _source_url _sha256 size; do
+  while IFS=$'\t' read -r file dest _source_url _sha256 size _group; do
     case "$file" in
       ''|\#*) continue ;;
     esac
