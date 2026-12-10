@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# 起動の自己チェック。結果は JSON に残し、成否を notify-me の SNS へ publish する。
-# S3 への反映遅延（書き込みの S3 コミットは約 60 秒）があるため、
-# S3 API での可視確認だけは警告扱いとし、起動の合否にはしない。
+# 起動の自己チェック。install.sh が UI 応答確認と起動完了通知の後に
+# 裏で実行する。結果は JSON に残し、失敗時のみ notify-me の SNS へ
+# publish する（成功時はログのみ）。S3 への反映遅延（書き込みの
+# S3 コミットは約 60 秒）があるため、S3 API での可視確認だけは
+# 警告扱いとし、起動の合否にはしない。
 set -uo pipefail
 
 # shellcheck disable=SC1091
@@ -16,12 +18,6 @@ echo "=== boot self-check start: $(date -Is) ==="
 
 FAILURES=""
 NOTIFY_DETAILS=()
-HAS_WARNINGS=0
-warn() {
-  echo "WARN: $1"
-  HAS_WARNINGS=1
-  NOTIFY_DETAILS+=("⚠️ $2")
-}
 fail() {
   echo "FAIL: $1"
   FAILURES="$FAILURES $1"
@@ -131,46 +127,18 @@ cat > "$RESULT" <<EOF
 {"status": "$STATUS", "failures": "$FAILURES", "host": "$(hostname)", "time": "$(date -Is)"}
 EOF
 
-if [ "$STATUS" = ok ]; then
-  printf '%s\n' ready > /run/mycomfy-boot-status || exit 1
-fi
-
-if [ -n "${NOTIFY_TOPIC_ARN:-}" ]; then
-  if [ "$STATUS" = "failed" ]; then
-    MESSAGE="mycomfy の起動チェックに失敗しました"
-    LEVEL=error
-  else
-    MESSAGE="mycomfy の起動チェックが完了しました"
-    LEVEL=info
-    if [ "$HAS_WARNINGS" -eq 1 ]; then
-      LEVEL=warn
-    fi
-  fi
-  MESSAGE="$MESSAGE
+# 失敗時のみ通知する。成功時はログのみ（起動完了通知は install.sh が
+# UI 応答確認の時点で送っている）。
+if [ "$STATUS" = "failed" ] && [ -n "${NOTIFY_TOPIC_ARN:-}" ]; then
+  MESSAGE="mycomfy の起動チェックに失敗しました
 ホスト: $(hostname)"
-  # 時刻は通知の到着時刻で分かるので出さない。代わりに、起動開始
-  # （user-data が /run に残した開始時刻）からの所要時間（分）を出す。
-  # 開始時刻が無い場合（self-check の手動実行など）は行ごと省略する。
-  if [ -r /run/mycomfy-boot-started-at ]; then
-    STARTED_AT="$(cat /run/mycomfy-boot-started-at 2>/dev/null || true)"
-    case "$STARTED_AT" in
-      ''|*[!0-9]*) ;;
-      *) MESSAGE="$MESSAGE
-所要時間: 約$(( ( $(date +%s) - STARTED_AT + 30 ) / 60 ))分" ;;
-    esac
-  fi
   for detail in ${NOTIFY_DETAILS[@]+"${NOTIFY_DETAILS[@]}"}; do
     MESSAGE="$MESSAGE
 $detail"
   done
-  if NOTIFY_TOPIC_ARN="$NOTIFY_TOPIC_ARN" AWS_DEFAULT_REGION="$AWS_REGION" \
-    /usr/local/bin/notify.sh "$MESSAGE" "$LEVEL"; then
-    if [ "$STATUS" = failed ]; then
-      printf '%s\n' failure-notified > /run/mycomfy-boot-status
-    fi
-  else
-    echo "WARN: sns publish failed"
-  fi
+  NOTIFY_TOPIC_ARN="$NOTIFY_TOPIC_ARN" AWS_DEFAULT_REGION="$AWS_REGION" \
+    /usr/local/bin/notify.sh "$MESSAGE" error \
+    || echo "WARN: sns publish failed"
 fi
 
 echo "=== boot self-check end: $STATUS ==="
