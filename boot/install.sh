@@ -42,6 +42,11 @@ bash "$BOOT_DIR/scripts/set-hostname.sh"
 INSTALL_STAGE="インスタンス情報の記録"
 bash "$BOOT_DIR/scripts/record-instance-info.sh" || true
 
+# --- インスタンスの簡易ベンチマーク（同上。メモリ確保と CPU の実測値を
+# ブートログへ残す。合否判定や通知はせず、失敗してもブートは止めない） ---
+INSTALL_STAGE="インスタンスの簡易ベンチマーク"
+bash "$BOOT_DIR/scripts/benchmark-instance.sh" || true
+
 # --- パッケージ ---
 INSTALL_STAGE="Ubuntu パッケージの導入"
 export DEBIAN_FRONTEND=noninteractive

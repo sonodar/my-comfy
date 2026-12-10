@@ -23,6 +23,7 @@ ComfyUI はバンドル（本体＋venv を固めた tar）で持ち運ぶ。バ
 
 - `scripts/set-hostname.sh` が OS のホスト名を `mycomfy` に固定する（install.sh の最初）。既定の EC2 名（`ip-172-…`）は起動のたびに変わり、プロンプトや通知に出ても意味を持たないため。Tailscale のノード名は `join-tailscale.sh` が `--hostname` で別に指定している。
 - `scripts/record-instance-info.sh` が、起動の最初（モデル同期の先行開始より前）にインスタンス ID・タイプ・AMI・メモリ総量・CPU・GPU とドライバ・カーネル・ComfyUI バンドルキーをブートログへ記録する。起動ごとの個体差（当たり／ハズレ）を後から切り分けるためで、記録の失敗でブートは止めない。
+- `scripts/benchmark-instance.sh` が、同じく起動の最初にメモリ確保（総量の85%へ全ページ書き込み）と CPU の単純計算を実測し、結果をブートログへ記録する。記録だけで合否判定や通知はせず、失敗してもブートは止めない。
 
 ## SSH 公開鍵の配置
 
