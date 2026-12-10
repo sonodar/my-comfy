@@ -25,6 +25,11 @@ ComfyUI はバンドル（本体＋venv を固めた tar）で持ち運ぶ。バ
 - `scripts/record-instance-info.sh` が、起動の最初（モデル同期の先行開始より前）にインスタンス ID・タイプ・AMI・メモリ総量・CPU・GPU とドライバ・カーネル・ComfyUI バンドルキーをブートログへ記録する。起動ごとの個体差（当たり／ハズレ）を後から切り分けるためで、記録の失敗でブートは止めない。
 - `scripts/benchmark-instance.sh` が、同じく起動の最初にメモリ確保（総量の85%へ全ページ書き込み）と CPU の単純計算を実測し、結果をブートログへ記録する。記録だけで合否判定や通知はせず、失敗してもブートは止めない。
 
+## 簡易 UI の HTTPS 配信（Tailscale Serve）
+
+- `scripts/join-tailscale.sh` が、参加の直後に `tailscale serve` で UI サーバー（ポート80）を `https://mycomfy.tail223084.ts.net/` へ中継する。UI の保存が使う Web Share API は HTTPS でしかブラウザが提供しないため（http では共有シートが一切動かない。2026-12-10 に実機で確認）。
+- 前提として、tailnet 側で Serve が有効化されていること（2026-12-10 に管理コンソールで有効化済み）。有効化がノード単位だった場合は新ノードで失敗しうる。その場合もブートは止めず、WARN をログに残す。次回起動で serve が入っているかはブートログで確認する。
+
 ## SSH 公開鍵の配置
 
 - `scripts/install-ssh-key.sh` が、公開鍵の一覧を ubuntu の `authorized_keys` へ置く（Tailscale 参加の直後）。Muse が tailnet 経由で SSH 接続し、起動失敗時の調査や、起動中インスタンスへのワークフロー構築一式の直接反映（scp で zip を送って setup.sh を実行）を行うため。

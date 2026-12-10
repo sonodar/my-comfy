@@ -49,3 +49,16 @@ if ! tailscale up --auth-key "file:$TAILSCALE_AUTH_KEY_FILE" --hostname mycomfy 
 fi
 rm -f -- "$TAILSCALE_AUTH_KEY_FILE"
 TAILSCALE_AUTH_KEY_FILE=""
+
+# 簡易 UI を HTTPS で配信する（tailscale serve）。
+# UI の保存（共有シート経由）は Web Share API を使うが、この API は
+# セキュアな接続（HTTPS）でしかブラウザが提供しないため、http のまま
+# では共有が一切動かない（2026-12-10 に実機で確認）。serve の中継先は
+# UI サーバー（ポート80）で、この時点ではまだ起動していなくてよい。
+# 前提として tailnet 側で Serve が有効化されていること（管理コンソール
+# で実施済み）。失敗しても参加自体は成功として扱い、ログに残す（http
+# でも UI 自体は開けるため）。
+INSTALL_STAGE="Tailscale Serve の設定"
+if ! tailscale serve --bg --https=443 http://127.0.0.1:80; then
+  printf '%s\n' "WARN: tailscale serve の設定に失敗しました。tailnet で Serve が有効化されているか確認してください（https://login.tailscale.com/f/serve）。UI は http でも開けますが、保存の共有シートは使えません" >&2
+fi
